@@ -6,3 +6,4 @@ __pycache__/
 build/pat.txt
 build/ghtoken
 build/gh_login.log
+fonts/

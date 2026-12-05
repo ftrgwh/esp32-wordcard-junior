@@ -21,6 +21,7 @@ The generated .cpp is self-contained; no font file is needed at runtime.
 from __future__ import annotations
 
 import argparse
+import pathlib
 import re
 import sys
 from pathlib import Path
@@ -36,6 +37,8 @@ DEFAULT_UI = ROOT / "data" / "ui.txt"
 DEFAULT_OUT = ROOT / "src" / "font_data.cpp"
 
 CJK_FONTS = [
+    str(ROOT / "fonts" / "NotoSansCJKsc-Regular.otf"),
+    str(ROOT / "fonts" / "NotoSansCJKsc-Bold.otf"),
     "C:/Windows/Fonts/simhei.ttf",
     "C:/Windows/Fonts/Deng.ttf",
     "C:/Windows/Fonts/simsun.ttc",
@@ -45,6 +48,7 @@ CJK_FONTS = [
     "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
 ]
 LATIN_FONTS = [
+    str(ROOT / "fonts" / "NotoSans-Regular.ttf"),
     "C:/Windows/Fonts/arial.ttf",
     "C:/Windows/Fonts/segoeui.ttf",
     "C:/Windows/Fonts/calibri.ttf",
@@ -55,6 +59,8 @@ LATIN_FONTS = [
 
 # Compact Latin faces give a bigger glyph inside the small list cells.
 LIST_LATIN_FONTS = [
+    str(ROOT / "fonts" / "NotoSans-Regular.ttf"),
+    str(ROOT / "fonts" / "NotoSans-Regular.ttf"),
     "C:/Windows/Fonts/calibri.ttf",
     "C:/Windows/Fonts/segoeui.ttf",
     "C:/Windows/Fonts/arial.ttf",
@@ -137,10 +143,36 @@ def ink_extents(font, chars: list[str]) -> tuple[int, int]:
     return top, bottom
 
 
+def pct(values: list[int], q: float) -> int:
+    """Small percentile helper (q in 0..1)."""
+    if not values:
+        return 0
+    vs = sorted(values)
+    i = min(len(vs) - 1, max(0, int(round(q * (len(vs) - 1)))))
+    return vs[i]
+
+
 def sample(chars: list[str], limit: int = 200) -> list[str]:
     if len(chars) <= limit:
         return chars
     return chars[:limit]
+
+
+def ink_extents_pct(font, chars: list[str], lo: float = 0.10,
+                    hi: float = 0.90) -> tuple[int, int]:
+    """Percentile ink top/bottom so a few extreme glyphs do not shrink the font."""
+    tops, bots = [], []
+    for ch in chars:
+        if ch == " ":
+            continue
+        img = Image.new("L", (96, 96), 0)
+        ImageDraw.Draw(img).text((PAD, PAD), ch, font=font, fill=255)
+        box = img.getbbox()
+        if not box:
+            continue
+        tops.append(box[1] - PAD)
+        bots.append(box[3] - PAD)
+    return pct(tops, lo), pct(bots, hi)
 
 
 def choose_layout(cjk_path: str, lat_path: str, cjk_chars: list[str],
@@ -148,27 +180,69 @@ def choose_layout(cjk_path: str, lat_path: str, cjk_chars: list[str],
     """Pick font sizes and a shared baseline row.
 
     Returns (cjk_size, lat_size, baseline_row, ascent_cjk, ascent_lat).
+
+    When the same font file is used for both groups, one size is chosen for
+    everything (Latin and CJK stay the same size, no squeezed Latin).
     """
+    if pathlib.Path(cjk_path).resolve() == pathlib.Path(lat_path).resolve():
+        # One file for both scripts: one size for everything. A couple of
+        # extreme glyphs (tall IPA marks, parentheses) must not shrink the
+        # whole font, so use percentiles instead of min/max ink.
+        all_chars = sorted(set(cjk_chars) | set(lat_chars), key=ord)
+        probe = sample(all_chars)
+        for size in range(cell_h + 3, 6, -1):
+            f = load_font(cjk_path, size)
+            tops, bots = [], []
+            for ch in probe:
+                if ch == " ":
+                    continue
+                img = Image.new("L", (96, 96), 0)
+                ImageDraw.Draw(img).text((PAD, PAD), ch, font=f, fill=255)
+                box = img.getbbox()
+                if not box:
+                    continue
+                tops.append(box[1] - PAD)
+                bots.append(box[3] - PAD)
+            top = pct(tops, 0.10)
+            bottom = pct(bots, 0.90)
+            if bottom - top <= cell_h - 1:
+                asc = f.getmetrics()[0]
+                baseline = min(cell_h - 1 - bottom + asc, asc - top)
+                return size, size, baseline, asc, asc
+        sys.exit(f"cannot fit {cell_h} px cells with {cjk_path}")
+
     cjk_probe = sample(cjk_chars)
     lat_probe = sample(lat_chars)
+
+    # Balanced sizing: among feasible (CJK, latin) pairs prefer the one where
+    # the *smaller* size is largest, so Latin is not squeezed by a big CJK face.
+    best = None  # (score, cs, ls, baseline, ac, al)
     for cs in range(cell_h + 3, 6, -1):
         fc = load_font(cjk_path, cs) if cjk_probe else None
         if fc:
-            tc, bc = ink_extents(fc, cjk_probe)
+            tc, bc = ink_extents_pct(fc, cjk_probe)
             ac = fc.getmetrics()[0]
+        else:
+            tc = bc = ac = 0
         for ls in range(cell_h + 3, 6, -1):
             fl = load_font(lat_path, ls)
-            tl, bl = ink_extents(fl, lat_probe)
+            tl, bl = ink_extents_pct(fl, lat_probe)
             al = fl.getmetrics()[0]
             r_min = al - tl
             r_max = cell_h - 1 + al - bl
             if fc:
                 r_min = max(r_min, ac - tc)
                 r_max = min(r_max, cell_h - 1 + ac - bc)
-            if r_min <= r_max:
-                baseline = min(r_max, r_min + 2)  # a little descender room
-                return cs, ls, baseline, ac if fc else al, al
-    sys.exit(f"cannot fit text into {cell_h} px cells")
+            if r_min > r_max or ls > cs:
+                continue
+            baseline = min(r_max, r_min + 2)  # a little descender room
+            score = (min(cs, ls), cs, ls)
+            if best is None or score > best[0]:
+                best = (score, cs, ls, baseline, ac, al)
+    if best is None:
+        sys.exit(f"cannot fit text into {cell_h} px cells")
+    _, cs, ls, baseline, ac, al = best
+    return cs, ls, baseline, ac, al
 
 
 def build_font(chars: list[str], cell_h: int, name: str, cjk_path: str,
