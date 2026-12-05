@@ -1,0 +1,8 @@
+.pio/
+build/
+*.pyc
+__pycache__/
+.vscode/.browse.c_cpp.db*
+build/pat.txt
+build/ghtoken
+build/gh_login.log

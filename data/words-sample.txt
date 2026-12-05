@@ -1,0 +1,43 @@
+# word|phonetic|meaning
+# Lines starting with # or ; are ignored. This is the sample list; replace it with
+# your own by running:  python tools/import_words.py --input my_words.csv
+abandon|əˈbændən|v. 放弃；抛弃；遗弃
+ability|əˈbɪləti|n. 能力；才能；本领
+absorb|əbˈzɔːrb|v. 吸收；使全神贯注；理解
+abstract|ˈæbstrækt|adj. 抽象的 n. 摘要；概要
+academic|ˌækəˈdemɪk|adj. 学术的；学院的 n. 大学教师
+accelerate|əkˈseləreɪt|v. 加速；促进；提前
+accompany|əˈkʌmpəni|v. 陪伴；伴随；为…伴奏
+accomplish|əˈkɑːmplɪʃ|v. 完成；实现；达到
+accurate|ˈækjərət|adj. 准确的；精确的；无误的
+achieve|əˈtʃiːv|v. 达到；完成；实现
+adapt|əˈdæpt|v. 适应；改编；调整
+adequate|ˈædɪkwət|adj. 足够的；适当的；胜任的
+adjust|əˈdʒʌst|v. 调整；校准；适应
+admire|ədˈmaɪər|v. 钦佩；欣赏；赞美
+advance|ədˈvæns|v. 前进；促进 n. 进步；预付
+advantage|ədˈvæntɪdʒ|n. 优势；有利条件；好处
+affect|əˈfekt|v. 影响；感动；侵袭
+afford|əˈfɔːrd|v. 买得起；承担得起；提供
+aggressive|əˈɡresɪv|adj. 好斗的；有闯劲的；侵略的
+alter|ˈɔːltər|v. 改变；修改；阉割
+ambiguous|æmˈbɪɡjuəs|adj. 模棱两可的；含糊不清的
+analyze|ˈænəlaɪz|v. 分析；解析；分解
+ancient|ˈeɪnʃənt|adj. 古代的；古老的；过时的
+anxious|ˈæŋkʃəs|adj. 焦虑的；担忧的；渴望的
+apparent|əˈpærənt|adj. 明显的；表面上的；貌似的
+appeal|əˈpiːl|v. 呼吁；上诉；有吸引力 n. 吸引力
+appreciate|əˈpriːʃieɪt|v. 感激；欣赏；领会；增值
+approach|əˈproʊtʃ|n. 方法；途径 v. 接近；着手处理
+appropriate|əˈproʊpriət|adj. 适当的；恰当的；挪用
+approve|əˈpruːv|v. 批准；赞成；认可
+argue|ˈɑːrɡjuː|v. 争论；主张；论证
+arrange|əˈreɪndʒ|v. 安排；整理；排列
+assess|əˈses|v. 评估；评定；估价
+assume|əˈsuːm|v. 假定；承担；呈现
+attach|əˈtætʃ|v. 附上；重视；使依附
+attempt|əˈtempt|v. 尝试；试图 n. 企图
+attitude|ˈætɪtuːd|n. 态度；看法；姿势
+attract|əˈtrækt|v. 吸引；引起；招引
+authority|əˈθɔːrəti|n. 权威；当局；权限
+available|əˈveɪləbl|adj. 可获得的；有空的；有效的

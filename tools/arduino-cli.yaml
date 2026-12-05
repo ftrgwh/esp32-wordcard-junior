@@ -1,0 +1,15 @@
+# Local arduino-cli config for this machine (the install lives on E:, not F:).
+board_manager:
+  additional_urls:
+    - https://espressif.github.io/arduino-esp32/package_esp32_index.json
+
+directories:
+  data: E:/Arduino/Arduino15
+  downloads: E:/Arduino/downloads/staging
+  user: E:/Arduino/projects
+
+build_cache:
+  path: E:/Arduino/cache
+
+logging:
+  level: info
