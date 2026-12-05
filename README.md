@@ -19,8 +19,8 @@ ESP32-C3 + 1.8 寸 ST7735 彩屏 + 三个按键的离线背单词机。
 │ ────────── │   │▌abandon    accelerate    │   │  əˈbændən          │
 │ ▌单词表    │   │ ability    accompany      │   │ ────────────────── │
 │   随机抽查 │   │ absorb     accomplish     │   │ v. 放弃；抛弃；遗弃 │
-│            │   │ abstract   accurate       │   │                    │
-│            │   │ academic   achieve        │   │                    │
+│            │   │ abstract   accurate       │   │                   │
+│            │   │ academic   achieve        │   │                   │
 └────────────┘   └──────────────────────────┘   └────────────────────┘
                  短按逐词 / 长按整页               K1/K2 逐词
                  K3 进详情，长按 K3 回主页         K3 回列表
@@ -40,7 +40,7 @@ ESP32-C3 + 1.8 寸 ST7735 彩屏 + 三个按键的离线背单词机。
 
 ## 1. 接线
 
-### 屏幕（ST7735 1.8″ 128×160，红板）
+### 屏幕（ST7735 1.8″ 128×160）
 
 | 模块丝印 | 接到 ESP32-C3 Super Mini | 说明 |
 |---|---|---|
@@ -138,11 +138,7 @@ K4（单词表/详情里都可用）：**短按 +100 页（1000 词）**，**长
 | 子集字库（3050 字形） | 176 KB |
 | 固件总大小 | **约 651 KB / 1.31 MB（49%）** |
 
-来源：[KyleBing/english-vocabulary](https://github.com/KyleBing/english-vocabulary)（高中词条 + 释义）、
-[LinXueyuanStdio/DictionaryData](https://github.com/LinXueyuanStdio/DictionaryData)（英/美音标）。
-原词库里的多词词组（如 `according to`）没有收录，只保留单词；6 个词没匹配到音标。
-
-重新拉取/更新词库：
+更新词库：
 
 ```bash
 python tools/fetch_hs_vocab.py     # 下载两个数据源并生成 data/words.txt（缓存在 build/）
@@ -189,50 +185,7 @@ Flash 够不够、能装多少词，见第 4.1 节。
 界面文字（`单词机`、`单词表`、`K3 进入`…）在 `data/ui.txt` 里，同样参与字库生成；
 加新界面文字时把它写进这个文件再重新生成。
 
-### 4.1 4 MB Flash 能装多少词
-
-词库是**编进固件**的（放 app 分区），所以能装多少取决于 app 分区大小和字库大小。
-
-实测数据（本机）：
-
-| 项目 | 实测 |
-|---|---|
-| 固件基线（核心 + 代码，不含词库字库） | 约 300 KB |
-| 示例词库 40 词 | 2.2 KB（约 55 B/词，释义短） |
-| 初中词库 1987 词（当前） | 158 KB（约 80 B/词） |
-| 子集字库（3050 字形，当前） | 176 KB |
-| GB2312 全字库（6971 字形） | 485 KB |
-| 默认分区 app 上限 | 1,310,720 B（1.25 MB） |
-| Huge APP 分区 app 上限 | 3 MB |
-
-按**每条 90 B**（英文 + 音标 + 20~30 字中文释义）估算：
-
-| 词库规模 | 词条 | 字库（子集） | 合计 | 默认 1.25 MB | Huge APP 3 MB |
-|---|---|---|---|---|---|
-| CET-4 4500 词 | ~400 KB | ~140 KB | ~540 KB | ✅ | ✅ |
-| 考研 5500 词 | ~500 KB | ~160 KB | ~660 KB | ✅ | ✅ |
-| 雅思/托福 8000 词 | ~720 KB | ~200 KB | ~920 KB | ✅（很紧） | ✅ |
-| 1 万词 | ~900 KB | ~220 KB | ~1.1 MB | ❌ | ✅ |
-| 2 万词 | ~1.8 MB | ~250 KB | ~2.1 MB | ❌ | ✅ |
-
-结论：
-
-- **默认分区（1.25 MB）：子集字库下大约 8000~9000 词**；若改用 GB2312 全字库（485 KB），
-  只剩约 500 KB 给词条，**约 5000~5500 词**。
-- **要装 1 万词以上**：编译时把分区换成 Huge APP（3 MB app，放弃 OTA）：
-  `--fqbn "esp32:esp32:nologo_esp32c3_super_mini:CDCOnBoot=cdc,PartitionScheme=huge_app"`
-- 只存英文 + 短释义（不带音标）时约 50 B/词，容量可再涨 60% 左右。
-- **RAM 不是瓶颈**：词库索引 4 B/词，2 万词才 80 KB（共 400 KB RAM）。
-- 还想更大就上 SPIFFS/SD 卡存词库（默认分区里还有 1.5 MB SPIFFS 没用），但要自己改
-  `words.cpp` 的读取路径。
-
-### 看排版
-
-```bash
-python tools/preview_ui.py      # 用生成的字库渲染 build/ui_home.png / ui_card.png
-```
-
-## 5. 代码结构
+## 4. 代码结构
 
 ```
 esp32-wordcard-junior.ino      Arduino 草图入口（只为让 IDE 认这个文件夹）
@@ -252,7 +205,7 @@ data/ui.txt             界面文字（参与字库生成）
 tools/                  词库导入、字库生成、UI 预览、arduino-cli 配置
 ```
 
-## 6. 加一个新功能（预留接口）
+## 5. 加一个新功能（预留接口）
 
 菜单是一张表，加一项 + 写一个回调就完成入口：
 
@@ -269,7 +222,7 @@ const MenuItem kItems[] = {
 `screens.cpp` 的 `render()` / `confirm()` / `back()` 里各加一个分支。
 新界面的中文写进 `data/ui.txt` 并跑 `build_font.py`，否则显示红色 `?`。
 
-## 7. 可调参数（`src/config.h`）
+## 6. 可调参数（`src/config.h`）
 
 | 宏 | 作用 |
 |---|---|
@@ -286,7 +239,7 @@ const MenuItem kItems[] = {
 | `WRAP_AROUND` | 翻到末尾再按是否回到开头 |
 | `SAVE_INDEX` | 是否记住当前词（NVS） |
 
-## 8. 排查
+## 7. 排查
 
 | 现象 | 处理 |
 |---|---|
@@ -299,14 +252,18 @@ const MenuItem kItems[] = {
 | 生字/界面字显示红 `?` | 跑 `tools/build_font.py` 后重新烧录 |
 | 按键没反应 | 量按下时是否把 GPIO 拉到 GND；或把 `KEY_ACTIVE_LOW` 改 0 试 |
 
-## 9. 后续可以加什么
+## 8. 后续可以加什么
 
 - 抽查时记“会/不会”，做 SM-2 或 FSRS 间隔重复（复习页）
 - 生词本（把抽查里答错的词存下来 → 新菜单项）
 - 每日目标、到期提醒
 - 多词库切换
 
-## 10. 许可
+## 9. 许可
 
 - 代码：[MIT](LICENSE)
 - 词库/音标/字体：见 [NOTICE.md](NOTICE.md)
+
+## 10. 声明
+-本项目为vibe coding辅助制作
+
